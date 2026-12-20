@@ -167,7 +167,7 @@ public abstract class SmartBlockEntity extends CachedRenderBBBlockEntity
 
 	@Override
 	public final void saveAdditional(CompoundTag tag, Provider holder) {
-		write(tag, false);
+		write(tag, holder, false);
 	}
 
 	@Override
@@ -177,7 +177,7 @@ public abstract class SmartBlockEntity extends CachedRenderBBBlockEntity
 
 	@Override
 	public final CompoundTag writeClient(CompoundTag tag) {
-		write(tag, true);
+		write(tag, Create.getRegistryAccess(), true);
 		return tag;
 	}
 
