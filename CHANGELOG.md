@@ -2,6 +2,17 @@
 
 每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
 
+## 2026-12-20 第十轮（6.0.10.8）：打包机拆包时嵌套事务崩溃
+
+- 提交：`ba9f619`（`fa移植版：修复打包机拆包嵌套事务崩溃`）
+- 成品：`create-fabric-6.0.10.8+1.21.1.jar`，14,237,927 字节
+- SHA-256：`498B1E6099DF0D7FC34B08DDE4AC4F64565896863AA1BE70ADFBCA4D17602650`
+- 版本：`6.0.10.7+1.21.1` → `6.0.10.8+1.21.1`
+- 崩溃报告指认：`java.lang.IllegalStateException: An outer transaction is already active on this thread.`；栈为 `FrogportBlockEntity.tryPushingToAdjacentInventories → PackagerItemHandler.insert → PackagerBlockEntity.unwrapBox → DefaultUnpackingHandler.unpack`。
+- 根因：蛙港推包时已开启 Fabric `Transaction` 外层事务，打包机 `unwrapBox` 的模拟拆包中 `DefaultUnpackingHandler.unpack` 又调用 `Transaction.openOuter()`，而 Fabric 禁止同一线程再开 outer 事务；真正的拆包此前还被延迟到 `TransactionSuccessCallback` 的最终提交回调（`OUTER_CLOSING` 阶段同样无法开事务）。此外 `unwrapBox` 模拟失败仍返回 `true`，目标满时会吞掉包裹。
+- 修复：`DefaultUnpackingHandler` 与蛙港/打包机/重打包机/库存终端等物流代码改用可重入的 `TransferUtil.getTransaction()`（已有事务则 nested，否则 outer），`TransferUtil.insert` / `clear` / `commit` / `simulate` 同步改为可重入；`unwrapBox` 在当前事务内完成模拟与实际拆包（nested 提交随外层回滚），成功回调只保留动画/状态更新，模拟或实际失败返回 `false`；`PackagerBlock.useItemOn` 合并为一次事务。
+- 验证：6.0.10.7 隔离服对“蛙港→打包机→箱子”场景复现同一条崩溃；6.0.10.8 同场景拆包成功（圆石进入箱子、蛙港清空）。另验证目标满/仅部分空间时包裹保留且无部分插入、清空后自动重试成功；两包裹原子回滚（仅 1 格空间时首个包裹的 nested 提交随外层回滚，箱子仍为 63 圆石）；盆目标与 PonderBot 客户端手动右键打包机均正常。详见 `测试证据/打包机-嵌套事务崩溃修复验证.txt`。
+
 ## 2026-12-20 第九轮（6.0.10.7）：蛙港把包裹推入打包机时 Mixin 崩溃
 
 - 提交：`00587f8`（`fa移植版：修复打包机拆包时 StateHolderAccessor 缺失崩溃`）
