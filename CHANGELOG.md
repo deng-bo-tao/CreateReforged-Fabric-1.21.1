@@ -10,7 +10,7 @@
 - 现象：蛙港界面缺少底部目标图标与“收发/仅发送”按钮；填写地址退出后还原，世界中的地址标签也一直为空。
 - 根因：`SmartBlockEntity.saveAdditional` 与 `writeClient` 仍调用旧的 2 参 `write(tag, clientPacket)`；6.0.10.4 移植的方块实体覆写的是 3 参 `write(tag, Provider, clientPacket)`，导致字段既不写入存档，也不进入客户端方块实体更新包。存档中蛙港 NBT 只剩 `x/y/z/id/Owner`，缺少 `AddressFilter`、`Target`、`AcceptsPackages`、`Inventory`。
 - 修复：`saveAdditional` 改为调用 3 参 `write(tag, registries, false)`，`writeClient` 改为调用 3 参 `write(tag, registries, true)`；3 参默认实现继续转调 2 参 `write`，兼容旧移植方块实体。修复同时覆盖蛙港/邮筒、Factory Panel、Packager、Packager Link、Redstone Requester、Stock Ticker、Table Cloth、Desk Bell、LinkWithBulb 等同类方块实体。
-- 验证：隔离测试服中蛙港 NBT 保存了 `AcceptsPackages`/`AddressFilter`/`Inventory`；地址设为 `HELLO` 并重载区块后，世界地址标签和界面地址栏都显示 `HELLO`；退出界面时回传的 C2S 地址 `HELLO` 原样保存。
+- 验证：隔离测试服中蛙港 NBT 保存了 `AcceptsPackages`/`AddressFilter`/`Inventory`；地址设为 `HELLO` 并重载区块后，世界地址标签和界面地址栏都显示 `HELLO`；退出界面时回传的 C2S 地址 `HELLO` 原样保存。写入 `chain_conveyor` 目标后重开界面，底部目标图标与“收发/仅发送”按钮正常出现，与参考图一致；该目标栏是官方 `PackagePortScreen` 在 `target != null` 时的原生 UI，并非附属包。
 
 ## 2026-12-20 第五轮：动力锯在旋转装置中锯片飞离
 
