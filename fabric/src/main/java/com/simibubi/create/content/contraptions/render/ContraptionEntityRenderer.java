@@ -41,7 +41,7 @@ public class ContraptionEntityRenderer<C extends AbstractContraptionEntity> exte
 
 		Contraption contraption = entity.getContraption();
 		if (contraption != null) {
-			ContraptionRenderDispatcher.renderFromEntity(entity, contraption, buffers);
+			ContraptionRenderDispatcher.renderFromEntity(entity, contraption, buffers, ms);
 		}
 	}
 

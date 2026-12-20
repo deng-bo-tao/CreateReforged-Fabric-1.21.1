@@ -86,25 +86,29 @@ public class ContraptionRenderDispatcher {
 	}
 
 	public static void renderFromEntity(AbstractContraptionEntity entity, Contraption contraption,
-		MultiBufferSource buffers) {
+		MultiBufferSource buffers, PoseStack entityPose) {
 		Level world = entity.level();
 
 		ContraptionRenderInfo renderInfo = WORLDS.get(world)
 			.getRenderInfo(contraption);
-		ContraptionMatrices matrices = renderInfo.getMatrices();
-
-		// something went wrong with the other rendering
-		if (!matrices.isReady())
-			return;
 
 		VirtualRenderWorld renderWorld = renderInfo.renderWorld;
+		// This runs in the entity rendering phase, where the pose stack already contains the
+		// camera-relative world transform. Do not reuse the view-space matrices prepared for the
+		// Flywheel render-layer pass: applying the camera view again would rotate actor blades away.
+		ContraptionMatrices matrices = new ContraptionMatrices();
+		matrices.setup(entityPose, entity);
 
-		renderBlockEntities(world, renderWorld, contraption, matrices, buffers);
+		try {
+			renderBlockEntities(world, renderWorld, contraption, matrices, buffers);
 
-		if (buffers instanceof MultiBufferSource.BufferSource)
-			((MultiBufferSource.BufferSource) buffers).endBatch();
+			if (buffers instanceof MultiBufferSource.BufferSource)
+				((MultiBufferSource.BufferSource) buffers).endBatch();
 
-		renderActors(world, renderWorld, contraption, matrices, buffers);
+			renderActors(world, renderWorld, contraption, matrices, buffers);
+		} finally {
+			matrices.clear();
+		}
 	}
 
 	public static VirtualRenderWorld setupRenderWorld(Level world, Contraption c) {
