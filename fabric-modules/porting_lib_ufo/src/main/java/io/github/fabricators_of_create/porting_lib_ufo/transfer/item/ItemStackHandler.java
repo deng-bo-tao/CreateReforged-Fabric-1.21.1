@@ -137,7 +137,11 @@ public class ItemStackHandler implements SlottedStackStorage, INBTSerializable<C
 	}
 
 	public int getSlotLimit(int slot) {
-		return getStackInSlot(slot).getMaxStackSize();
+		ItemStack stack = getStackInSlot(slot);
+		// ItemStack.EMPTY.getMaxStackSize() returns 1 in 1.21.1, which would make every empty slot
+		// only accept a single item through the Fabric storage API. Report the absolute slot limit
+		// for empty slots; getStackLimit() still clamps it to the inserted resource's stack size.
+		return stack.isEmpty() ? Item.ABSOLUTE_MAX_STACK_SIZE : stack.getMaxStackSize();
 	}
 
 	/**

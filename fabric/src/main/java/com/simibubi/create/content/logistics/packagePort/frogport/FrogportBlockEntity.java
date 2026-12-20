@@ -249,24 +249,30 @@ public class FrogportBlockEntity extends PackagePortBlockEntity implements IHave
 		if (handler == null)
 			return;
 
-		try (Transaction t = TransferUtil.getTransaction()) {
-			boolean failed = false;
+		// Push each package in its own nested transaction and keep going when one does not fit.
+		// Like the upstream implementation, a package that cannot be unpacked stays in the frogport
+		// while the following packages can still be delivered; it must not roll back the whole batch.
+		try (Transaction outer = TransferUtil.getTransaction()) {
+			boolean anyPushed = false;
 			for (StorageView<ItemVariant> view : inventory.nonEmptyViews()) {
-				ItemVariant resource = view.getResource();
-				long extracted = view.extract(resource, view.getAmount(), t);
-				if (extracted <= 0)
-					continue;
+				try (Transaction t = outer.openNested()) {
+					ItemVariant resource = view.getResource();
+					long extracted = view.extract(resource, view.getAmount(), t);
+					if (extracted <= 0)
+						continue;
 
-				long inserted = handler.insert(resource, extracted, t);
-				if (inserted != extracted) {
-					failed = true;
-					break;
+					long inserted = handler.insert(resource, extracted, t);
+					if (inserted != extracted) {
+						failedLastExport = true;
+						continue;
+					}
+
+					t.commit();
+					anyPushed = true;
 				}
 			}
-			if (failed) {
-				failedLastExport = true;
-			} else {
-				t.commit();
+			if (anyPushed) {
+				outer.commit();
 				level.blockEntityChanged(worldPosition);
 			}
 		}
