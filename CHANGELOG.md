@@ -2,6 +2,17 @@
 
 每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
 
+## 2026-12-20 第九轮（6.0.10.7）：蛙港把包裹推入打包机时 Mixin 崩溃
+
+- 提交：`00587f8`（`fa移植版：修复打包机拆包时 StateHolderAccessor 缺失崩溃`）
+- 成品：`create-fabric-6.0.10.7+1.21.1.jar`，14,237,859 字节
+- SHA-256：`B088CE028ADE22793EF20FF2AF35117562E143C51FE776EFC615DB502045B963`
+- 版本：`6.0.10.6+1.21.1` → `6.0.10.7+1.21.1`
+- 崩溃报告指认：`StateHolderAccessor` 的 Mixin 变换失败；栈为 `FrogportBlockEntity.tryPushingToAdjacentInventories → PackagerBlockEntity.unwrapBox → SimpleRegistryImpl.get`。
+- 根因：`StateHolderAccessor` 已存在且被 `SimpleRegistryImpl.get(StateHolder)` 使用，但 Fabric 的 `create.mixins.json` 漏登记；官方配置包含 `accessor.StateHolderAccessor`。打包机拆包查询 `UnpackingHandler.REGISTRY.get(targetState)` 时首次加载该 accessor 导致崩溃。
+- 修复：将 `accessor.StateHolderAccessor` 加入 `create.mixins.json` 的 `mixins` 列表。
+- 验证：6.0.10.7 隔离服中把带圆石内容物的 `HELLO` 纸箱从蛙港推入下方打包机；4 秒后拆包完成、蛙港库存清空、服务端正常且无异常日志。
+
 ## 2026-12-20 第八轮（6.0.10.6）：蛙港不接收链式传送带包裹
 
 - 提交：`7cb03f7`（`fa移植版：修复蛙港不接收链式传送带包裹`）
