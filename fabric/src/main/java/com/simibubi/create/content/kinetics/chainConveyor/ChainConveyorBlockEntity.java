@@ -22,6 +22,7 @@ import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorShape.Cha
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorShape.ChainConveyorOBB;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packagePort.frogport.FrogportBlockEntity;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.utility.AngleHelper;
 import com.simibubi.create.foundation.utility.Iterate;
@@ -355,10 +356,22 @@ public class ChainConveyorBlockEntity extends KineticBlockEntity implements ITra
 	}
 
 	private boolean exportToPort(ChainConveyorPackage box, BlockPos offset) {
-		return false;
+		BlockPos globalPos = worldPosition.offset(offset);
+		if (!(level.getBlockEntity(globalPos) instanceof FrogportBlockEntity ppbe))
+			return false;
+
+		if (ppbe.isAnimationInProgress())
+			return false;
+		if (ppbe.isBackedUp())
+			return false;
+
+		ppbe.startAnimation(box.item, false);
+		return true;
 	}
 
 	private void notifyPortToAnticipate(BlockPos offset) {
+		if (level.getBlockEntity(worldPosition.offset(offset)) instanceof FrogportBlockEntity ppbe)
+			ppbe.sendAnticipate();
 	}
 
 	public boolean addTravellingPackage(ChainConveyorPackage box, BlockPos connection) {
