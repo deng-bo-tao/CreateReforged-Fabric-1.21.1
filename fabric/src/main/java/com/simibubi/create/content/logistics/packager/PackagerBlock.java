@@ -10,6 +10,7 @@ import com.simibubi.create.foundation.advancement.AdvancementBehaviour;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.block.WrenchableDirectionalBlock;
 import com.simibubi.create.foundation.utility.CreateLang;
+import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -117,14 +118,9 @@ public class PackagerBlock extends WrenchableDirectionalBlock implements IBE<Pac
 				if (PackageItem.isPackage(stack)) {
 					if (level.isClientSide())
 						return ItemInteractionResult.SUCCESS;
-					try (net.fabricmc.fabric.api.transfer.v1.transaction.Transaction t =
-						net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
+					try (Transaction t = TransferUtil.getTransaction()) {
 						if (!be.unwrapBox(stack.copy(), t))
 							return ItemInteractionResult.SUCCESS;
-					}
-					try (net.fabricmc.fabric.api.transfer.v1.transaction.Transaction t =
-						net.fabricmc.fabric.api.transfer.v1.transaction.Transaction.openOuter()) {
-						be.unwrapBox(stack.copy(), t);
 						t.commit();
 					}
 					be.triggerStockCheck();

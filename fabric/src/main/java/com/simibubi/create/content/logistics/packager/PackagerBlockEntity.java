@@ -7,6 +7,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 import com.simibubi.create.infrastructure.fabric.transfer.TransactionSuccessCallback;
 
 import org.jetbrains.annotations.Nullable;
@@ -200,7 +201,7 @@ public class PackagerBlockEntity extends SmartBlockEntity implements SidedStorag
 			return availableItems;
 		}
 
-		try (Transaction t = Transaction.openOuter()) {
+		try (Transaction t = TransferUtil.getTransaction()) {
 			for (StorageView<ItemVariant> view : targetInv.nonEmptyViews()) {
 				ItemVariant resource = view.getResource();
 				long amount = scanInputSlots ? view.getAmount() : view.extract(resource, view.getAmount(), t);
@@ -362,25 +363,29 @@ public class PackagerBlockEntity extends SmartBlockEntity implements SidedStorag
 		BlockPos target = worldPosition.relative(facing.getOpposite());
 		BlockState targetState = level.getBlockState(target);
 
-			UnpackingHandler handler = UnpackingHandler.REGISTRY.get(targetState);
+		UnpackingHandler handler = UnpackingHandler.REGISTRY.get(targetState);
 		UnpackingHandler toUse = handler != null ? handler : UnpackingHandler.DEFAULT;
 
-		// fabric: copy the items to actually unpack later
+		// fabric: the simulation may modify the passed items, keep an untouched copy for the real unpack
 		List<ItemStack> copy = items.stream().map(ItemStack::copy).toList();
 
 		// note: handler may modify the passed items
 		boolean unpacked = toUse.unpack(level, target, targetState, facing, items, orderContext, true);
+		if (!unpacked)
+			return false;
 
-		if (unpacked) {
-			TransactionSuccessCallback.register(ctx, () -> {
-				toUse.unpack(level, target, targetState, facing, copy, orderContext, false);
-				previouslyUnwrapped = box;
-				animationInward = true;
-				animationTicks = CYCLE;
-				notifyUpdate();
-			});
-		}
+		// Perform the real unpack inside the current transaction. Any transaction opened by the
+		// unpacking handler is nested, so it is still rolled back if the outer transaction aborts.
+		// (Fabric does not allow opening an outer transaction from the final-commit callback.)
+		if (!toUse.unpack(level, target, targetState, facing, copy, orderContext, false))
+			return false;
 
+		TransactionSuccessCallback.register(ctx, () -> {
+			previouslyUnwrapped = box;
+			animationInward = true;
+			animationTicks = CYCLE;
+			notifyUpdate();
+		});
 		return true;
 	}
 
@@ -426,7 +431,7 @@ public class PackagerBlockEntity extends SmartBlockEntity implements SidedStorag
 				continuePacking = false;
 
 				for (StorageView<ItemVariant> view : targetInv.nonEmptyViews()) {
-					try (Transaction t = Transaction.openOuter()) {
+					try (Transaction t = TransferUtil.getTransaction()) {
 						ItemVariant resource = view.getResource();
 						boolean bulky = !resource.getItem().canFitInsideContainerItems();
 						if (bulky && anyItemPresent)

@@ -24,8 +24,22 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 public class TransferUtil {
+	/**
+	 * @return Either an outer transaction, or a nested transaction if one is already open on this thread.
+	 */
+	public static Transaction getTransaction() {
+		if (Transaction.isOpen()) {
+			//noinspection deprecation
+			TransactionContext open = Transaction.getCurrentUnsafe();
+			if (open != null) {
+				return open.openNested();
+			}
+		}
+		return Transaction.openOuter();
+	}
+
 	public static long insert(Storage<FluidVariant> storage, FluidStack stack) {
-		try (Transaction t = Transaction.openOuter()) {
+		try (Transaction t = getTransaction()) {
 			long inserted = insert(storage, stack, t);
 			t.commit();
 			return inserted;
@@ -33,7 +47,7 @@ public class TransferUtil {
 	}
 
 	public static long insert(Storage<ItemVariant> storage, ItemStack stack) {
-		try (Transaction t = Transaction.openOuter()) {
+		try (Transaction t = getTransaction()) {
 			long inserted = insert(storage, stack, t);
 			t.commit();
 			return inserted;
@@ -95,7 +109,7 @@ public class TransferUtil {
 	}
 
 	public static <T> void clear(Storage<T> storage) {
-		try (Transaction t = Transaction.openOuter()) {
+		try (Transaction t = getTransaction()) {
 			for (StorageView<T> view : storage.nonEmptyViews()) {
 				view.extract(view.getResource(), view.getAmount(), t);
 			}
@@ -104,7 +118,7 @@ public class TransferUtil {
 	}
 
 	public static <T> T commit(Function<TransactionContext, T> function) {
-		try (Transaction t = Transaction.openOuter()) {
+		try (Transaction t = getTransaction()) {
 			T value = function.apply(t);
 			t.commit();
 			return value;
@@ -112,7 +126,7 @@ public class TransferUtil {
 	}
 
 	public static <T> T simulate(Function<TransactionContext, T> function) {
-		try (Transaction t = Transaction.openOuter()) {
+		try (Transaction t = getTransaction()) {
 			return function.apply(t);
 		}
 	}

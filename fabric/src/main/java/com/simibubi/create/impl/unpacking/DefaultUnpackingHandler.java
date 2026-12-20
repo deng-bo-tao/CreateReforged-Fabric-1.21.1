@@ -6,6 +6,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.simibubi.create.api.unpacking.UnpackingHandler;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrder;
+import com.simibubi.create.infrastructure.fabric.transfer.TransferUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +31,9 @@ public enum DefaultUnpackingHandler implements UnpackingHandler {
 		if (targetInv == null)
 			return false;
 
-		try (Transaction t = Transaction.openOuter()) {
+		// Fabric transactions cannot be opened as a new outer transaction when one is already active.
+		// join the current transaction instead, so that the unpack still follows its commit/rollback.
+		try (Transaction t = TransferUtil.getTransaction()) {
 			for (ItemStack stack : items) {
 				long inserted = targetInv.insert(ItemVariant.of(stack), stack.getCount(), t);
 				if (inserted != stack.getCount()) {
