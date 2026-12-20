@@ -2,6 +2,16 @@
 
 每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
 
+## 2026-12-20 第六轮：蛙港地址不保存、目标界面缺失
+
+- 提交：`edf0341`（`fa移植版：修复蛙港地址不保存与目标界面缺失`）
+- 成品：`create-fabric-6.0.10.4+1.21.1.jar`，14,237,521 字节
+- SHA-256：`05CB5DD8216F75236B4B0F56D9A61C6E9D3D0452DDCA208AE84D018D9F5556F1`
+- 现象：蛙港界面缺少底部目标图标与“收发/仅发送”按钮；填写地址退出后还原，世界中的地址标签也一直为空。
+- 根因：`SmartBlockEntity.saveAdditional` 与 `writeClient` 仍调用旧的 2 参 `write(tag, clientPacket)`；6.0.10.4 移植的方块实体覆写的是 3 参 `write(tag, Provider, clientPacket)`，导致字段既不写入存档，也不进入客户端方块实体更新包。存档中蛙港 NBT 只剩 `x/y/z/id/Owner`，缺少 `AddressFilter`、`Target`、`AcceptsPackages`、`Inventory`。
+- 修复：`saveAdditional` 改为调用 3 参 `write(tag, registries, false)`，`writeClient` 改为调用 3 参 `write(tag, registries, true)`；3 参默认实现继续转调 2 参 `write`，兼容旧移植方块实体。修复同时覆盖蛙港/邮筒、Factory Panel、Packager、Packager Link、Redstone Requester、Stock Ticker、Table Cloth、Desk Bell、LinkWithBulb 等同类方块实体。
+- 验证：隔离测试服中蛙港 NBT 保存了 `AcceptsPackages`/`AddressFilter`/`Inventory`；地址设为 `HELLO` 并重载区块后，世界地址标签和界面地址栏都显示 `HELLO`；退出界面时回传的 C2S 地址 `HELLO` 原样保存。
+
 ## 2026-12-20 第五轮：动力锯在旋转装置中锯片飞离
 
 - 提交：`97de2ac`（`fa移植版：修复装置旋转时动力锯锯片飞离`）
