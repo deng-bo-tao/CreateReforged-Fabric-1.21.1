@@ -1,0 +1,38 @@
+# 更新记录
+
+每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
+
+## 2026-12-20 第五轮：动力锯在旋转装置中锯片飞离
+
+- 提交：`97de2ac`（`fa移植版：修复装置旋转时动力锯锯片飞离`）
+- 成品：`create-fabric-6.0.10.4+1.21.1.jar`，14,237,528 字节
+- SHA-256：`553D8A5A6E4C29B22FBDA5D53F06B81647CB4EB1823F25A440ADCC0318941D73`
+- 根因：实体渲染阶段复用了 Flywheel 世界渲染层的 `ContraptionMatrices`（其中 `viewProjection` 已包含相机视角），实体管线又应用了一次相机变换，导致装置中的锯片顶点被多旋转一次而飞到空中。静止摆放的动力锯走独立的方块实体渲染路径，因此正常。
+- 修复：`ContraptionEntityRenderer` 将实体渲染的 `PoseStack` 传给 `renderFromEntity`；`ContraptionRenderDispatcher` 用 `ContraptionMatrices.setup(entityPose, entity)` 为该阶段单独建立矩阵，再渲染特殊方块实体和装置 actor，不再复用世界层的 view 矩阵。同时纠正其他装置 actor / 特殊方块实体的同类双重变换。
+- 验证：机械轴承旋转一台带偏置动力锯的装置，连续多角度截图确认锯片贴合锯体并随轴承旋转，天空不再出现飞片。
+
+## 2026-12-20 第四轮：蛙港无法锁定锁链
+
+- 提交：`cee0383`（`fa移植版：修复蛙港锁定锁链与目标选择流程`）
+- 成品：`create-fabric-6.0.10.4+1.21.1.jar`，14,237,446 字节
+- SHA-256：`43A699AA282553FDC2896651407FD54990FB80B4873AFA04FF6D8A2F8F6EA42A`
+- 根因：沿用的旧版 `ChainConveyorInteractionHandler` 缺少 6.0.10 的蛙港目标选择逻辑：`isActive()` 未把手持蛙港视为可选择目标，右键锁链时也不会写入 `PackagePortTargetSelectionHandler.activePackageTarget`。
+- 修复：按官方 6.0.10 补齐 `PACKAGE_FROGPORT` 的选点启用与右键锁定分支；`InputEvents.onUse()` 同时补上 `PackagePortTargetSelectionHandler.onUse()`（恢复邮筒绑定车站的选点入口）。
+- 用法：手持蛙港对准锁链选点 → 右键锁定 → 再在附近放下蛙港；此前已经放下的蛙港需要拆掉重放。
+
+## 2026-12-18 第三轮：思索、创造页签、中文与链接
+
+- 提交：`8eca888`（初始 Git 快照）
+- 成品：`create-fabric-6.0.10.4+1.21.1.jar`，14,237,135 字节
+- SHA-256：`AF23FDFB7639C8018EAD324C93B4FA7D120FD974E239A128CB2D54FA8925B979`
+- 思索（按 W）：补齐 14 个高物流组件及脉冲计时器的 Ponder 入口（`HighLogisticsScenes`），场景标题 ID 对齐官方中文语言键；以官方探索结构做概览式场景，不是完整逐步骤动画。
+- 创造页签：在物流区段前重置 Registrate 默认创造页签并移动 `DESK_BELL`，新物流方块、桌布、邮筒、`desk_bell` 等归入主“机械动力”页签。
+- 中文本地化：补齐官方 6.0.10 中文资源包缺失的库存终端 JEI 同步、修饰键、面团标签等 13 个可见键；缺资源提示页改为中文。
+- 名称与链接：显示名改为 `Create Reforged fa移植版`；移除 CurseForge、Modrinth、原作者源码/Issue 链接和按钮，新增 Git 仓库链接与主菜单“Git 仓库”按钮。
+
+## 早期（Git 建库前，仍包含在成品中）
+
+- 修复 `create:transmitter`、`create:package_filter` 注册、包过滤逻辑与配方；`stock_link` 配方错误清零。
+- 修复 `package_chute_throw` 进度与缺失父节点。
+- 接入 Ponder Mixin，修复打开蛙港/邮筒界面的 `ItemRendererAccessor` 强转崩溃。
+- 恢复打包机、蛙港、邮筒、桌布、工厂仪表、Stock Link、Item Hatch 等渲染器；补回 `pulse_timer`、`desk_bell` 方块及其方块实体、渲染、音效和数据。

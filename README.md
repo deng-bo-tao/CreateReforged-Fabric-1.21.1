@@ -13,6 +13,10 @@
 
 https://github.com/deng-bo-tao/CreateReforged-Fabric-1.21.1
 
+## 更新记录
+
+每次更新的修复内容、成品 SHA-256 和验证结果见 [CHANGELOG.md](./CHANGELOG.md)。
+
 ## 致谢与许可
 
 原 Create 的玩法设计、代码与美术归其原作者团队所有；本移植基于 Create Reforged 非官方 Fabric 源码继续修复。源码按 MIT 许可分发，原 Create 美术资源的权利归其原作者所有，未包含在本仓库的构建产物中。
