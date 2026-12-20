@@ -2,6 +2,16 @@
 
 每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
 
+## 2026-12-20 第七轮：蛙港收发按钮无高亮、看似不能点击
+
+- 提交：`cc8c2ef`（`fa移植版：修复蛙港收发按钮无高亮、看似不可点击`）
+- 成品：`create-fabric-6.0.10.4+1.21.1.jar`，14,237,598 字节
+- SHA-256：`8201449A93B2DF35852A786067EB7920C594225278FB3BA894A11D4D80C35F37`
+- 现象：蛙港底部“发送且接收包裹”/“仅发送包裹”按钮始终灰色，点击没有绿色高亮反馈，看起来无法点击。
+- 根因：`IconButton.doRender` 缺少官方 6.0.10.4 的 `green` 状态分支以及悬停/按下/禁用状态；点击回调虽修改 `green` 字段，界面仍只画灰色按钮。
+- 修复：按官方实现补回 `BUTTON_DISABLED` / `BUTTON_DOWN` / `BUTTON_HOVER` / `BUTTON_GREEN` / `BUTTON` 状态选择，并用 `AllKeys.isMouseButtonDown(0)` 判断按下。同时修复所有使用 `green` 的 IconButton（Redstone Requester、Factory Panel 等）。
+- 验证：默认“发送且接收”按钮绿色；点击“仅发送”后第一颗变灰、第二颗高亮并显示 `Only send packages`；退出后服务端 `AcceptsPackages` 保存为 `0b`，方块正常保留。
+
 ## 2026-12-20 第六轮：蛙港地址不保存、目标界面缺失
 
 - 提交：`edf0341`（`fa移植版：修复蛙港地址不保存与目标界面缺失`）
