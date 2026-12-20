@@ -2,6 +2,17 @@
 
 每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
 
+## 2026-12-20 第八轮（6.0.10.6）：蛙港不接收链式传送带包裹
+
+- 提交：`7cb03f7`（`fa移植版：修复蛙港不接收链式传送带包裹`）
+- 成品：`create-fabric-6.0.10.6+1.21.1.jar`，14,237,853 字节
+- SHA-256：`60D23B6416984E2C7F00C4FD54C5A2F7A86EF7E349D02C8E94929D3C07F2614C`
+- 版本：`6.0.10.5+1.21.1` → `6.0.10.6+1.21.1`
+- 现象：链式传送带上的包裹经过已绑定目标的蛙港时不接收，仍留在链上循环/穿行。
+- 根因：`ChainConveyorBlockEntity` 的 `exportToPort()` 为空桩（恒 `return false`）、`notifyPortToAnticipate()` 为空方法，包裹经过端口不触发蛙港接收，也不从链上移除。
+- 修复：按官方 6.0.10.4 实现 `exportToPort`（检查蛙港、动画/备份状态后调用 `startAnimation(box.item, false)`）与 `notifyPortToAnticipate`（调用 `sendAnticipate()`），补回导入。
+- 验证：隔离服用创意马达驱动链式传送带（Speed -16），注入地址 `HELLO` 的纸箱包裹；9 秒后 `LoopingPackages` 清空，蛙港 Inventory Slot 0 出现该包裹。
+
 ## 2026-12-20 版本号更新：6.0.10.4 → 6.0.10.5
 
 - 成品：`create-fabric-6.0.10.5+1.21.1.jar`，14,237,598 字节

@@ -1,6 +1,6 @@
 # Create Reforged fa移植版（Minecraft 1.21.1 Fabric）
 
-这是基于 Create 6.0.10.4 的 Minecraft 1.21.1 Fabric 非官方移植修复版，当前发布版本为 `6.0.10.5+1.21.1`。
+这是基于 Create 6.0.10.4 的 Minecraft 1.21.1 Fabric 非官方移植修复版，当前发布版本为 `6.0.10.6+1.21.1`。
 
 - Minecraft：1.21.1
 - 加载器：Fabric Loader 0.16.0+，Java 21
