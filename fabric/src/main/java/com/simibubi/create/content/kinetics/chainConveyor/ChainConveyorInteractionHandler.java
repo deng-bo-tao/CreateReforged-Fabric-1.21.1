@@ -6,10 +6,13 @@ import java.util.Map.Entry;
 import com.google.common.cache.Cache;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllPackets;
 import com.simibubi.create.AllTags.AllItemTags;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.packagePort.PackagePortTarget;
+import com.simibubi.create.content.logistics.packagePort.PackagePortTargetSelectionHandler;
 import com.simibubi.create.foundation.utility.Color;
 import com.simibubi.create.foundation.utility.RaycastHelper;
 import com.simibubi.create.foundation.utility.TickBasedCache;
@@ -116,6 +119,7 @@ public class ChainConveyorInteractionHandler {
 			return false;
 		ItemStack mainHandItem = mc.player.getMainHandItem();
 		return mc.player.isHolding(AllItemTags.CHAIN_RIDEABLE::matches)
+			|| AllBlocks.PACKAGE_FROGPORT.isIn(mainHandItem)
 			|| PackageItem.isPackage(mainHandItem);
 	}
 
@@ -139,6 +143,14 @@ public class ChainConveyorInteractionHandler {
 
 			AllPackets.getChannel().sendToServer(new ChainConveyorConnectionPacket(selectedLift, selectedLift.offset(selectedConnection),
 				usedItem, false));
+			return true;
+		}
+
+		if (AllBlocks.PACKAGE_FROGPORT.isIn(mainHandItem)) {
+			PackagePortTargetSelectionHandler.exactPositionOfTarget = selectedBakedPosition;
+			PackagePortTargetSelectionHandler.activePackageTarget =
+				new PackagePortTarget.ChainConveyorFrogportTarget(selectedLift, selectedChainPosition,
+					selectedConnection, false);
 			return true;
 		}
 

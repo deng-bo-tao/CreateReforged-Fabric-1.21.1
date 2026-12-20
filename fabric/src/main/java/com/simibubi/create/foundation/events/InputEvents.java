@@ -8,6 +8,7 @@ import com.simibubi.create.content.trains.TrainHUD;
 import com.simibubi.create.content.trains.entity.TrainRelocator;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorConnectionHandler;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorInteractionHandler;
+import com.simibubi.create.content.logistics.packagePort.PackagePortTargetSelectionHandler;
 import com.simibubi.create.content.trains.track.CurvedTrackInteraction;
 
 import io.github.fabricators_of_create.porting_lib_ufo.event.client.InteractEvents;
@@ -72,7 +73,7 @@ public class InputEvents {
 		LinkedControllerClientHandler.deactivateInLectern();
 		boolean relocatorCancelled = TrainRelocator.onClicked();
 
-		if (ChainConveyorInteractionHandler.onUse()) {
+		if (ChainConveyorInteractionHandler.onUse() || PackagePortTargetSelectionHandler.onUse()) {
 			return InteractionResult.SUCCESS;
 		}
 
