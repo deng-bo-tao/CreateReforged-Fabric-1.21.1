@@ -2,6 +2,7 @@ package com.jozufozu.flywheel.backend.gl.shader;
 
 import org.lwjgl.opengl.GL20;
 
+import com.jozufozu.flywheel.Flywheel;
 import com.jozufozu.flywheel.backend.gl.GlObject;
 import com.jozufozu.flywheel.backend.gl.versioned.GlCompat;
 import com.jozufozu.flywheel.core.source.ShaderLoadingException;
@@ -28,6 +29,9 @@ public class GlShader extends GlObject {
 //		}
 
 		if (GL20.glGetShaderi(handle, GL20.GL_COMPILE_STATUS) != GL20.GL_TRUE) {
+			if (!log.isEmpty())
+				Flywheel.LOGGER.error("Failed to compile shader {}:\n{}", name, log);
+			Flywheel.LOGGER.error("Shader source for {}:\n{}", name, source);
 			throw new ShaderLoadingException("Could not compile " + name + ". See log for details.");
 		}
 

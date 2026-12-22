@@ -1,7 +1,10 @@
 package com.jozufozu.flywheel.backend;
 
+import java.util.Locale;
+
 import javax.annotation.Nullable;
 
+import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 
 import com.jozufozu.flywheel.api.FlywheelWorld;
@@ -21,6 +24,7 @@ public class Backend {
 	public static final Logger LOGGER = LogUtils.getLogger();
 
 	private static BackendType backendType;
+	private static boolean mobileFallbackLogged;
 
 	private static ParallelTaskEngine taskEngine;
 
@@ -96,6 +100,17 @@ public class Backend {
 		BackendType preferredChoice = FlwConfig.get()
 				.getBackendType();
 
+		// Mobile OpenGL translation layers (MobileGlues, GL4ES, Krypton, ...) can fail to compile
+		// Flywheel's GLSL 330 instancing shaders. The batching backend renders through vanilla
+		// render types and works on those drivers, so prefer it on Android / mobile GL wrappers.
+		if (preferredChoice == BackendType.INSTANCING && isMobileOpenGl()) {
+			if (!mobileFallbackLogged) {
+				mobileFallbackLogged = true;
+				LOGGER.info("Mobile OpenGL environment detected ({}); using the Batching backend instead of Instancing for compatibility.", describeOpenGl());
+			}
+			preferredChoice = BackendType.BATCHING;
+		}
+
 		boolean usingShaders = ShadersModHandler.isShaderPackInUse();
 		boolean canUseEngine = switch (preferredChoice) {
 			case OFF -> true;
@@ -104,6 +119,35 @@ public class Backend {
 		};
 
 		return canUseEngine ? preferredChoice : BackendType.OFF;
+	}
+
+	private static boolean isMobileOpenGl() {
+		try {
+			String os = (System.getProperty("os.name", "") + ' ' + System.getProperty("os.version", ""))
+					.toLowerCase(Locale.ROOT);
+			if (os.contains("android"))
+				return true;
+		} catch (Throwable ignored) {
+		}
+
+		try {
+			String info = (String.valueOf(GL11.glGetString(GL11.GL_RENDERER)) + ' '
+					+ GL11.glGetString(GL11.GL_VENDOR) + ' '
+					+ GL11.glGetString(GL11.GL_VERSION)).toLowerCase(Locale.ROOT);
+			return info.contains("mobileglues") || info.contains("gl4es") || info.contains("krypton")
+					|| info.contains("opengl es") || info.contains("gles") || info.contains("simple fpe")
+					|| info.contains("sfpew") || info.contains("angle");
+		} catch (Throwable ignored) {
+			return false;
+		}
+	}
+
+	private static String describeOpenGl() {
+		try {
+			return GL11.glGetString(GL11.GL_RENDERER) + " / " + GL11.glGetString(GL11.GL_VERSION);
+		} catch (Throwable ignored) {
+			return "unknown";
+		}
 	}
 
 	public static void init() {

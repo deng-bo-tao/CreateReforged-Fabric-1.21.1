@@ -9,6 +9,7 @@ import com.jozufozu.flywheel.backend.gl.GlStateTracker;
 import com.jozufozu.flywheel.backend.instancing.InstanceManager;
 import com.jozufozu.flywheel.backend.instancing.SerialTaskEngine;
 import com.jozufozu.flywheel.backend.instancing.instancing.InstancingEngine;
+import com.jozufozu.flywheel.config.BackendType;
 import com.jozufozu.flywheel.core.Contexts;
 import com.jozufozu.flywheel.core.shader.WorldProgram;
 import com.jozufozu.flywheel.event.ReloadRenderersEvent;
@@ -49,6 +50,10 @@ public class CrumblingRenderer {
 	}
 
 	public static void render(ClientLevel level, Camera camera, PoseStack stack) {
+		// Crumbling is drawn by an InstancingEngine and uses Flywheel's custom block shader.
+		// Skip it on the batching backend (e.g. mobile fallback), where no instancing engine exists
+		// and compiling that shader would fail on affected drivers.
+		if (Backend.getBackendType() != BackendType.INSTANCING) return;
 		if (!Backend.canUseInstancing(level)) return;
 
 		Int2ObjectMap<List<BlockEntity>> activeStages = getActiveStageBlockEntities(level);
