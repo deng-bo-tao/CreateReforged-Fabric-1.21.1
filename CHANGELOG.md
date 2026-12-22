@@ -2,6 +2,21 @@
 
 每次更新都会在这里记录修复内容、成品信息和验证情况；最新记录在最上方。
 
+## 2026-12-22 第十二轮（6.0.10.10）：手机端 Flywheel 实例化着色器编译崩溃
+
+- 提交：`0010522`（`fa移植版：兼容手机端渲染，自动回退 Flywheel 批处理后端`）
+- 成品：`create-fabric-6.0.10.10+1.21.1.jar`，14,239,286 字节
+- SHA-256：`09DE4E10A160A903657197CF0E5065726ED62F04C28C681040326D0C163DDA17`
+- 版本：`6.0.10.9+1.21.1` → `6.0.10.10+1.21.1`
+- 用户日志：FCL（Android 17 / arm64 / Mali-G925-Immortalis MC12 / MobileGlues 2.0.1·Dev1）进入世界后崩溃：
+  `com.jozufozu.flywheel.core.source.ShaderLoadingException: Could not compile flywheel:block.frag`，栈为 `GlShader.<init> → FragmentCompiler._create → InstancedMaterialGroup.renderAll → InstancingEngine.render`。
+- 根因：6.0.10.4 Fabric 移植使用旧 Flywheel 0.9.0 的 GL33 Instanced Arrays 后端，其 GLSL 330 实例化程序在手机 MobileGlues / Mali 翻译层编译失败；旧 Flywheel 的 BatchingEngine 走原版 RenderType，不依赖该自定义着色器。
+- 修复：
+  - `Backend.chooseEngine`：检测 Android（os.name/os.version 含 android）或手机 GL 包装层（GL_RENDERER/VENDOR/VERSION 含 MobileGlues、GL4ES、Krypton、OpenGL ES、GLES、Simple FPE、SFPEW、ANGLE）；配置为 INSTANCING 时自动改用 BATCHING 并输出日志。显式 `off` 仍生效。
+  - `CrumblingRenderer.render`：仅 INSTANCING 后端绘制方块破坏覆盖层，避免其在 batching / 手机模式下单独创建的 InstancingEngine 再次编译 `flywheel:block.frag`。
+  - `GlShader`：编译失败时输出 GLSL info log 与源码，便于后续定位。
+- 验证（桌面测试客户端 + 隔离服）：用 `-Dos.version=Android-17` 模拟 Android（flywheel.json 仍 INSTANCING）→ 日志出现 `Mobile OpenGL environment detected ... using the Batching backend instead of Instancing for compatibility.`，放置 create:cogwheel×2、create:shaft、create:creative_motor 并正常渲染，无 ShaderLoadingException、无崩溃；桌面正常环境仍用 INSTANCING，无手机回退日志、渲染正常。详见 `测试证据/手机渲染-自动回退Flywheel批处理-修复验证.txt`。
+
 ## 2026-12-20 第十一轮（6.0.10.9）：物品保险库拆包失败、蛙港积压整批回滚
 
 - 提交：`83ac327`（`fa移植版：修复物品保险库拆包空槽只收1个与蛙港整批回滚`）
